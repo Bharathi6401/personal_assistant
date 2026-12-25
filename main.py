@@ -1,5 +1,10 @@
 from memory_extractor import extract_memory_action
-from memory_manager import add_interest,remove_interest,update_user_memory
+from memory_manager import (
+    add_interest,
+    remove_interest,
+    update_user_memory,
+    get_user_memory
+)
 from conversation_manager import (
     add_message,
     get_conversation_history
@@ -7,8 +12,9 @@ from conversation_manager import (
 
 from llm_service import generate_response
 
+
 def handle_memory_action(user_id, user_message):
-    
+
     result = extract_memory_action(user_message)
 
     if result.action == "add_interest":
@@ -28,7 +34,13 @@ def handle_memory_action(user_id, user_message):
                 result.value
             )
 
-        return False
+        elif confirmation.strip().lower() == "no":
+            print("Career goal update cancelled. Your existing goal is unchanged.")
+            return "cancelled"
+
+        else:
+            print("Invalid choice. Career goal was not updated.")
+            return "cancelled"
 
     return False
 
@@ -40,10 +52,11 @@ def handle_memory_action(user_id, user_message):
 #     result = handle_memory_action(user_id, message)
 
 #     print("Memory updated:", result)
+
 if __name__ == "__main__":
-    
-    user_id = "user_1"
-    conversation_id = "conversation_101"
+
+    user_id = input("Enter user_id:")
+    conversation_id = "memory_test_001"
 
     message = input("You: ")
 
@@ -51,23 +64,47 @@ if __name__ == "__main__":
         print("Message cannot be empty.")
         exit()
 
-    # Step 1: Retrieve previous conversation
+    # Step 1: Retrieve conversation history
     history = get_conversation_history(
         user_id,
         conversation_id
     )
 
-    # Step 2: Extract and handle memory action
+    # Step 2: Retrieve persistent memory
+    user_memory = get_user_memory(user_id)
+
+    print("User Memory:", user_memory)
+
+    # Step 3: Handle memory action
     result = handle_memory_action(user_id, message)
 
-    print("Memory updated:", result)
+    if result == "cancelled":
+        print("Memory update was cancelled.")
 
-    # Step 3: Generate AI response using conversation history
-    response = generate_response(history, message)
+        # Retrieve unchanged memory
+        user_memory = get_user_memory(user_id)
+
+        response = (
+            f"Your career goal remains "
+            f"{user_memory.get('career_goal')}."
+        )
+
+    else:
+        if result is True:
+            print("Memory updated successfully.")
+
+        # Step 4: Generate AI response
+        user_memory = get_user_memory(user_id)
+
+        response = generate_response(
+            history,
+            message,
+            user_memory
+        )
 
     print("Assistant:", response)
 
-    # Step 4: Save user message
+    # Step 5: Save conversation
     add_message(
         user_id,
         conversation_id,
@@ -75,11 +112,9 @@ if __name__ == "__main__":
         message
     )
 
-    # Step 5: Save assistant response
     add_message(
         user_id,
         conversation_id,
         "assistant",
         response
     )
-    

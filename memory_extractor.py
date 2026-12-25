@@ -41,7 +41,7 @@ prompt = ChatPromptTemplate.from_messages([
     ),
     ("human", "{user_message}")
 ])
-strutured_llm=llm.with_structured_output(MemoryAction)
+strutured_llm=llm.with_structured_output(MemoryAction,method="json_schema")
 memory_chain=prompt | strutured_llm
 
 def extract_memory_action(user_message):

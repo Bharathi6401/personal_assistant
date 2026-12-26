@@ -51,8 +51,7 @@ tool_map = {
 }
 
 
-def generate_response(conversation_history, user_message, user_memory):
-
+def generate_response(conversation_history, user_message, user_memory, conversation_summary):
     # Create system prompt with persistent user memory
     system_message = SystemMessage(
         content=f"""
@@ -60,7 +59,8 @@ You are a helpful personal AI assistant.
 
 USER'S SAVED INFORMATION:
 {user_memory}
-
+CONVERSATION SUMMARY:
+{conversation_summary}
 MEMORY INSTRUCTIONS:
 1. Use the saved information when answering questions about the user.
 2. Do not invent personal information.

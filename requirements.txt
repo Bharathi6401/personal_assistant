@@ -5,3 +5,5 @@ uvicorn
 pydantic
 langchain
 langchain-groq
+
+# python -m pip install -r requirements.txt

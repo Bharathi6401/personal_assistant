@@ -4,7 +4,8 @@ from memory_extractor import extract_memory_action
 from conversation_manager import (
     add_message,
     get_conversation_history,
-    get_conversation_summary
+    get_conversation_summary,
+    summarize_old_messages
 )
 from memory_manager import (
     get_user_memory,
@@ -122,6 +123,13 @@ def chat(request: ChatRequest):
         "assistant",
         response
     )
+    # Automatically summarize older messages
+    summary_result = summarize_old_messages(
+        request.user_id,
+        request.conversation_id
+    )
+
+    print("Automatic summarization result:", summary_result)
 
     return {
         "user_id": request.user_id,

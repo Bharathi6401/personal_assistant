@@ -6,13 +6,14 @@ from memory_manager import (
     update_user_memory,
     get_user_memory
 )
+
+from llm_service import generate_response
 from conversation_manager import (
     add_message,
     get_conversation_history,
-    get_conversation_summary
+    get_conversation_summary,
+    summarize_old_messages
 )
-from llm_service import generate_response
-
 
 def handle_memory_action(user_id, user_message):
 
@@ -131,4 +132,10 @@ if __name__ == "__main__":
         conversation_id,
         "assistant",
         response
+    )
+
+# Automatically summarize older messages
+    summarize_old_messages(
+        user_id,
+        conversation_id
     )

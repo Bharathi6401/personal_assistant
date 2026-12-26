@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from conversation_summarizer import generate_conversation_summary
 
 CONVERSATION_FILE=Path("data/conversation.json")
 
@@ -59,6 +60,9 @@ def update_conversation_summary(user_id, conversation_id, summary):
 
     save_conversation(conversations)
     return True
+
+
+
 # def add_message(user_id,conversation_id,role,content):
 #     conversations=load_conversation()
 #     if user_id not in conversations:
@@ -105,53 +109,99 @@ def get_conversation_history(user_id, conversation_id, limit=10):
     messages = get_coversation(user_id, conversation_id)
     return messages[-limit:]
 
+def get_messages_for_summarization(user_id, conversation_id):
+    messages = get_coversation(user_id, conversation_id)
 
-# if __name__ == "__main__":
-    
-#     user_id = "user_1"
-#     conversation_id = "conversation_101"
+    if len(messages) <= 10:
+        return None, messages
 
-#     add_message(
-#         user_id,
-#         conversation_id,
-#         "user",
-#         "What is LangGraph?"
-#     )
+    older_messages = messages[:-5]
+    recent_messages = messages[-5:]
 
-#     add_message(
-#         user_id,
-#         conversation_id,
-#         "assistant",
-#         "LangGraph is a framework for building stateful AI workflows."
-#     )
+    return older_messages, recent_messages
+def save_summarized_conversation(
+    user_id,
+    conversation_id,
+    summary,
+    recent_messages
+):
+    conversations = load_conversation()
 
-#     history = get_conversation_history(
-#         user_id,
-#         conversation_id
-#     )
+    if user_id not in conversations:
+        return False
 
-#     print(history)
+    conversation = conversations[user_id].get(conversation_id)
 
-# if __name__ == "__main__":
-    
-#     history = get_conversation_history(
-#         "user_1",
-#         "conversation_101"
-#     )
+    if conversation is None:
+        return False
 
-#     print(history)
-if __name__ == "__main__":
-    result = update_conversation_summary(
-        "user_1",
-        "multi_message_001",
-        "User is building a Technical Documentation Assistant using Python, LangChain, LangGraph and ChromaDB."
+    if isinstance(conversation, list):
+        conversation = {
+            "summary": "",
+            "messages": conversation
+        }
+
+    conversation["summary"] = summary
+    conversation["messages"] = recent_messages
+
+    conversations[user_id][conversation_id] = conversation
+
+    save_conversation(conversations)
+
+    return True
+
+
+
+def summarize_old_messages(user_id, conversation_id):
+    older_messages, recent_messages = get_messages_for_summarization(
+        user_id, conversation_id
     )
 
-    print("Summary updated:", result)
+    if older_messages is None:
+        return False
 
-    summary = get_conversation_summary(
+    existing_summary = get_conversation_summary(user_id, conversation_id)
+
+    try:
+        new_summary = generate_conversation_summary(
+            existing_summary,
+            older_messages
+        )
+
+        return save_summarized_conversation(
+            user_id,
+            conversation_id,
+            new_summary,
+            recent_messages
+        )
+
+    except Exception as e:
+        print("Summarization failed:", e)
+        return False
+if __name__ == "__main__":
+
+    result = summarize_old_messages(
         "user_1",
         "multi_message_001"
     )
 
-    print("Saved summary:", summary)
+    if result:
+        print("Conversation summarized successfully!")
+    else:
+        print("No summarization required.")
+
+    print("\nUpdated Summary:")
+    print(
+        get_conversation_summary(
+            "user_1",
+            "multi_message_001"
+        )
+    )
+
+    print("\nRemaining Messages:")
+    print(
+        get_coversation(
+            "user_1",
+            "multi_message_001"
+        )
+    )
